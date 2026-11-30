@@ -19,24 +19,19 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from dotenv import load_dotenv
 
-# .env faylidan BOT_TOKEN ni yuklash
 load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Savollarni yuklash
 DATA_PATH = Path(__file__).parent / "questions.json"
 with open(DATA_PATH, "r", encoding="utf-8") as f:
     TOPICS = json.load(f)
 
 TOPICS_BY_ID = {t["id"]: t for t in TOPICS}
 
-# Foydalanuvchilar sessiyalarini saqlash (xotirada)
-# user_id -> dict(topic_title, questions, current_idx, score, answers, active_poll_id, chat_id, timeout_task)
 USER_SESSIONS: Dict[int, Dict[str, Any]] = {}
-# poll_id -> user_id
 POLL_TO_USER: Dict[str, int] = {}
 
 router = Router()
@@ -82,7 +77,7 @@ async def cmd_start(message: Message):
 
     welcome_text = (
         f"👋 Assalomu alaykum, <b>{message.from_user.full_name}</b>!\n\n"
-        "📖 <b>"Ingliz adabiyoti tarixi"</b> fanidan 15 ta mavzu bo'yicha "
+        "📖 <b>\"Ingliz adabiyoti tarixi\"</b> fanidan 15 ta mavzu bo'yicha "
         "<b>192 ta</b> test savolidan iborat viktorina botiga xush kelibsiz!\n\n"
         "⏱ Har bir savol uchun <b>20 soniya</b> vaqt beriladi.\n"
         "👇 Quyidagi mavzulardan birini tanlang:"
@@ -218,7 +213,6 @@ async def send_next_question(user_id: int, bot: Bot):
     q_data = questions[idx]
     total = len(questions)
     question_text = f"[{idx + 1}/{total}] {q_data['question']}"
-    # Telegram Quiz Poll savoli max 300 belgi bo'lishi kerak
     if len(question_text) > 300:
         question_text = question_text[:297] + "..."
 
@@ -242,7 +236,6 @@ async def send_next_question(user_id: int, bot: Bot):
     session["active_poll_id"] = poll_id
     POLL_TO_USER[poll_id] = user_id
 
-    # Vaqt tugaganda avtomatik keyingi savolga o'tish taymeri
     task = asyncio.create_task(handle_poll_timeout(user_id, poll_id, open_period + 1, bot))
     session["timeout_task"] = task
 
@@ -278,7 +271,6 @@ async def on_poll_answer(poll_answer: PollAnswer, bot: Bot):
 
     session["answered_current"] = True
 
-    # Taymerni bekor qilish
     task = session.get("timeout_task")
     if task and not task.done():
         task.cancel()
@@ -291,7 +283,6 @@ async def on_poll_answer(poll_answer: PollAnswer, bot: Bot):
 
     session["current_idx"] += 1
 
-    # Foydalanuvchi natija animatsiyasini ko'rishi uchun 1.2 soniya kutish
     await asyncio.sleep(1.2)
     await send_next_question(user_id, bot)
 
@@ -347,3 +338,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+    
